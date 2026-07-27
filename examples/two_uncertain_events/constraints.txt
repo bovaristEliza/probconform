@@ -1,0 +1,3 @@
+Existence(g) : 0.9
+Response(e, f) : 0.8
+Init(e) : 0.6

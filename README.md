@@ -1,0 +1,175 @@
+# ProbConform
+
+Probabilistic conformance checking for uncertain event logs and probabilistic
+Declare specifications.
+
+ProbConform expands uncertain traces into deterministic possible worlds,
+evaluates their Declare compliance using NegDis, and aggregates the results
+according to their probabilities. Repeated probabilistic trace variants and
+identical deterministic worlds are reused to reduce redundant computation.
+
+Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
+
+## Features
+
+- Probabilistic events in XES event logs
+- Probabilistic Declare constraints
+- Variant grouping for repeated traces
+- Deduplication of identical deterministic worlds
+- Batched or per-variant NegDis compliance checking
+- Python world-generation backend
+- Optional Prolog reference and comparison backends
+- Adapter for ProbabilisticMonitor-style `.decl` specifications
+- Detailed timing and execution statistics
+
+## Requirements
+
+- Python 3.9 or newer
+- Linux, macOS, or Windows
+
+The default Python world generator does not require Prolog. The optional
+`prolog` and `compare` world-generation modes require SWI-Prolog, PITA, and
+PySwip.
+
+NegDis executables for Linux, macOS, and Windows are bundled with the
+repository.
+
+## Installation
+
+Clone the repository and create an isolated environment:
+
+```bash
+git clone https://github.com/bovaristEliza/probconform.git
+cd probconform
+
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+On Windows, activate the environment with:
+
+```powershell
+.venv\Scripts\activate
+```
+
+## Quick start
+
+Run the included two-uncertain-events example from the repository root:
+
+```bash
+python main.py \
+  examples/two_uncertain_events/trace.xes \
+  examples/two_uncertain_events/constraints.txt \
+  --output_dir output/two_uncertain_events \
+  --stats_output output/two_uncertain_events/statistics.txt
+```
+
+The expected average compliance is:
+
+```text
+0.222000
+```
+
+## Usage
+
+```bash
+python main.py LOG_FILE CONSTRAINTS_FILE [OPTIONS]
+```
+
+Useful options include:
+
+```text
+--batch_compliance
+    Evaluate all generated variant worlds in one NegDis invocation.
+
+--quiet_variants
+    Suppress per-variant terminal output.
+
+--max_traces N
+    Process only the first N traces for smoke testing.
+
+--no_variant_grouping
+    Process every input trace independently. Intended for ablation experiments.
+
+--world_generator python
+    Use the optimized Python world generator. This is the default.
+
+--world_generator prolog
+    Use the original Prolog/PITA world generator.
+
+--world_generator compare
+    Generate worlds using both implementations and verify that they agree.
+```
+
+Display all options with:
+
+```bash
+python main.py --help
+```
+
+## ProbabilisticMonitor adapter
+
+ProbabilisticMonitor-style `.decl` files can be converted automatically:
+
+```bash
+python main.py LOG_FILE SCENARIO.decl \
+  --probabilistic_monitor_adapter \
+  --normalize_activity_labels \
+  --xes_activity_key Activity \
+  --batch_compliance \
+  --quiet_variants
+```
+
+Use these adapter flags only with ProbabilisticMonitor-style inputs.
+
+## Tests
+
+Run the test suite from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite checks world-generation probabilities, optimized compliance against a
+brute-force reference, NegDis text encoding, and ProbabilisticMonitor
+adaptation.
+
+## Repository structure
+
+```text
+.
+├── main.py                         Main command-line entry point
+├── compliance.py                   Probabilistic compliance aggregation
+├── world_generator.py              Possible-world generation
+├── log_parser.py                    XES parsing and serialization
+├── trace_utils.py                   Trace and constraint utilities
+├── probabilistic_monitor_adapter.py ProbabilisticMonitor conversion
+├── prolog_interface.py              Optional Prolog reference backend
+├── tstamp.pl                        PITA world-generation program
+├── templates.txt                    Declare template definitions
+├── negdis/                          Bundled NegDis integration
+├── examples/                        Small reproducible examples
+├── experiments/                     Experiment runner scripts
+├── tests/                           Unit and integration tests
+└── legacy/                          Preserved historical entry points
+```
+
+`legacy/main_enhanced_stats.py` is preserved for reference but is not part of
+the maintained execution path.
+
+Generated outputs, experimental results, datasets, virtual environments, and
+paper figures are intentionally excluded from this repository.
+
+## Third-party software
+
+ProbConform includes a modified copy of
+[NegDis](https://github.com/stessaris/negdis-experiments), developed by Sergio
+Tessaris and distributed under the MIT License.
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
+[THIRD_PARTY_LICENSES/NEGDIS_LICENSE](THIRD_PARTY_LICENSES/NEGDIS_LICENSE).
+
+## License
+
+ProbConform is distributed under the MIT License. See [LICENSE](LICENSE).
