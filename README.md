@@ -4,8 +4,8 @@ Probabilistic conformance checking for uncertain event logs and probabilistic
 Declare specifications.
 
 ProbConform expands uncertain traces into deterministic possible worlds,
-evaluates their Declare compliance using NegDis, and aggregates the results
-according to their probabilities. Repeated probabilistic trace variants and
+evaluates their compliance against probabilistic declarative specifications, and aggregates the results
+for the entire log. Repeated probabilistic trace variants and
 identical deterministic worlds are reused to reduce redundant computation.
 
 Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
