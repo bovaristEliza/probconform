@@ -15,7 +15,7 @@ Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
 - Probabilistic events in XES event logs
 - Probabilistic Declare constraints
 - Variant grouping for repeated traces
-- Deduplication of identical deterministic worlds
+- Optimization of identical deterministic worlds
 - Batched or per-variant NegDis compliance checking
 - Python world-generation backend
 - Optional Prolog reference and comparison backends
