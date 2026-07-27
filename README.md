@@ -3,10 +3,12 @@
 Probabilistic conformance checking for uncertain event logs and probabilistic
 Declare specifications.
 
-ProbConform expands uncertain traces into deterministic possible worlds,
-evaluates their compliance against probabilistic declarative specifications, and aggregates the results
-for the entire log. Repeated probabilistic trace variants and
-identical deterministic worlds are reused to reduce redundant computation.
+ProbConform computes probabilistic conformance between uncertain event logs and
+probabilistic Declare specifications. It generates the possible worlds induced
+by the probabilistic events in each trace, evaluates each distinct activity
+sequence with NegDis, and combines the results using trace-world and constraint
+probabilities. Variant grouping and sequence deduplication avoid repeated
+compliance checks without altering the underlying probability mass.
 
 Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
 
@@ -15,7 +17,7 @@ Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
 - Probabilistic events in XES event logs
 - Probabilistic Declare constraints
 - Variant grouping for repeated traces
-- Optimization of identical deterministic worlds
+- Deduplication of compliance checks for identical activity sequences
 - Batched or per-variant NegDis compliance checking
 - Python world-generation backend
 - Optional Prolog reference and comparison backends
