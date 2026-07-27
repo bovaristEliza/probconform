@@ -23,10 +23,7 @@ def normalize_activity_label(label):
 
 
 def adapt_trace_labels(traces):
-    # normalize_activity_label is a pure function of the label, but BPI logs repeat
-    # the same few hundred labels across hundreds of thousands of events. Memoize per
-    # distinct label so the (5-regex) normalization runs once per label instead of
-    # once per event. Result is bit-identical; only the redundant work is removed.
+    # BPI logs repeat a small label vocabulary, so normalize each label once.
     label_cache = {}
 
     def cached_normalize(event_name):

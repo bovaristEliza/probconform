@@ -36,38 +36,35 @@ def generate_trace_worlds(trace, generator):
 
 
 def create_output_directories(base_output_dir="output"):
-    """Create organized output directories"""
+    """Create and return the experiment output directories."""
     dirs = {
         'base': Path(base_output_dir),
         'stats': Path(base_output_dir) / 'statistics',
-        'csv': Path(base_output_dir) / 'csv',  # Add CSV directory
+        'csv': Path(base_output_dir) / 'csv',
         'inputs': {
             'logs': Path(base_output_dir) / 'inputs' / 'logs',
             'constraints': Path(base_output_dir) / 'inputs' / 'constraints'
         }
     }
-    
-    # Create all directories
+
     dirs['base'].mkdir(parents=True, exist_ok=True)
     dirs['stats'].mkdir(parents=True, exist_ok=True)
-    dirs['csv'].mkdir(parents=True, exist_ok=True)  # Create CSV directory
+    dirs['csv'].mkdir(parents=True, exist_ok=True)
     dirs['inputs']['logs'].mkdir(parents=True, exist_ok=True)
     dirs['inputs']['constraints'].mkdir(parents=True, exist_ok=True)
-    
+
     return dirs
 
 
 def save_results_to_csv(output_dirs, experiment_name, results_data):
-    """Save experiment results to CSV files"""
-    
-    # 1. Summary CSV (one row per experiment)
+    """Append one experiment to the summary CSV."""
+
     summary_csv = output_dirs['csv'] / 'experiment_summary.csv'
     summary_exists = summary_csv.exists()
-    
+
     with open(summary_csv, 'a', newline='') as f:
         writer = csv.writer(f)
-        
-        # Write header if file doesn't exist
+
         if not summary_exists:
             writer.writerow([
                 'experiment_name', 'timestamp', 'log_file', 'constraints_file',
@@ -86,7 +83,6 @@ def save_results_to_csv(output_dirs, experiment_name, results_data):
                 'compliance_cleanup_time', 'bottleneck_component'
             ])
 
-        # Write experiment data
         writer.writerow([
             experiment_name,
             results_data['timestamp'],
@@ -118,36 +114,12 @@ def save_results_to_csv(output_dirs, experiment_name, results_data):
             results_data['compliance_cleanup_time'],
             results_data['bottleneck_component']
         ])
-    
-    # 2. Detailed CSV (one row per variant)
-    #detailed_csv = output_dirs['csv'] / f'variants_{experiment_name}.csv'
-    
-    #with open(detailed_csv, 'w', newline='') as f:
-        #writer = csv.writer(f)
-        
-        # Write header
-        #writer.writerow([
-            #'experiment_name', 'variant_id', 'variant_count', 'compliance_value',
-            #'prolog_time', 'compliance_time'
-        #])
-        
-        # Write variant data
-        #for i, variant_data in enumerate(results_data['variants'], 1):
-            #writer.writerow([
-                #experiment_name,
-                #i,
-                #variant_data['count'],
-                #variant_data['compliance'],
-                #variant_data['prolog_time'],
-                #variant_data['compliance_time']
-            #])
 
 
 def main():
-    total_start_time = time.time()  # Start timing the whole pipeline
+    total_start_time = time.time()
     timing_breakdown = {}
 
-    # Set up argument parser
     parser = argparse.ArgumentParser(description='Process compliance checking for event logs')
     parser.add_argument('log_file', help='Path to the log file (XML format)')
     parser.add_argument('constraints_file', help='Path to the constraints file')
@@ -202,16 +174,13 @@ def main():
 
     args = parser.parse_args()
 
-    # Create organized output directories
     output_dirs = create_output_directories(args.output_dir)
 
-     # Use parsed arguments
     file_path = args.log_file
     constraints_file = args.constraints_file
     pos_logs = args.pos_logs
     templates = args.templates
 
-    # Generate organized output filenames
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     log_basename = os.path.splitext(os.path.basename(file_path))[0]
     constraints_basename = os.path.splitext(os.path.basename(constraints_file))[0]
@@ -230,14 +199,12 @@ def main():
         )
         effective_constraints_file = str(effective_constraints_file)
     timing_breakdown["constraint_adapter"] = time.time() - adapter_start
-    
-    # Organize output files in dedicated directories
+
     if args.stats_output:
         stats_output_file = args.stats_output
     else:
         stats_output_file = output_dirs['stats'] / f"stats_{experiment_name}.txt"
-    
-    # Convert Path objects to strings for compatibility
+
     stats_output_file = str(stats_output_file)
 
     parsing_start = time.time()
@@ -264,22 +231,17 @@ def main():
     timing_breakdown["constraint_parsing"] = time.time() - constraints_parse_start
 
     final_traces = traces
-    
-    # ---- GROUPING BY VARIANT ----
+
     grouping_start = time.time()
     variant_dict = defaultdict(list)
     if args.no_variant_grouping:
-        # Give every trace its own group while leaving world generation,
-        # compliance checking, and result aggregation unchanged. This is an
-        # experimental ablation of variant grouping, not a production mode.
+        # Isolate the effect of grouping without changing downstream processing.
         for trace_index, trace in enumerate(final_traces):
             variant_dict[trace_index].append(trace)
     else:
-        # Group traces by both event names and probabilities.
         for trace in final_traces:
             variant = tuple((ev, prob) for (ev, _, prob) in trace)
             variant_dict[variant].append(trace)
-    # ---- END GROUPING BY VARIANT ----
     timing_breakdown["variant_grouping"] = time.time() - grouping_start
 
     world_generation_times = []
@@ -326,7 +288,7 @@ def main():
     else:
         per_variant_loop_start = time.time()
         for variant, trace_group in variant_dict.items():
-            # Use the first trace as representative; assume all traces are identical in event/prob
+            # Variant members have identical event names and probabilities.
             representative_trace = trace_group[0]
             world_generation_start = time.time()
             traces_with_probabilities = generate_trace_worlds(
@@ -337,13 +299,6 @@ def main():
             world_generation_times.append(world_generation_time)
             det_traces_count = len(traces_with_probabilities)
 
-            # Generate unique filenames for this job/variant
-            #unique_modified_log = f"modified_log_{experiment_name}_{variant_count}.xes"
-            #unique_compliance_log = f"compliance_log_{experiment_name}_{variant_count}.txt"
-            
-            #print(f"traces with probabilities: {traces_with_probabilities}")
-            # For the variant, compute compliance ONCE:
-            # check_trace_compliance expects a list of (trace, probability) pairs
             compliance_start = time.time()
             compliance_sum = check_trace_compliance(
                 traces_with_probabilities,
@@ -355,7 +310,6 @@ def main():
                 compliance_timing_breakdown,
             )
 
-            # Multiply by the number of times this variant occurs
             variant_count = len(trace_group)
             total_log_compliance += compliance_sum * variant_count
 
@@ -363,7 +317,6 @@ def main():
                 print(f"Variant {variant}: count={variant_count}, compliance={compliance_sum}")
                 print(f"Total log compliance: {total_log_compliance}")
 
-            # Log the compliance for this variant
             compliance_end = time.time()
             compliance_time = compliance_end - compliance_start
             compliance_times.append(compliance_time)
@@ -376,15 +329,6 @@ def main():
             - timing_breakdown["negdis_compliance_check"]
         )
 
-        # Store details for CSV
-        #variant_details.append({
-            #'count': variant_count,
-            #'compliance': compliance_sum,
-            #'prolog_time': prolog_time,
-            #'compliance_time': compliance_time
-        #})
-    
-     # NORMALIZATION HERE
     result_normalization_start = time.time()
     average_log_compliance = total_log_compliance / len(final_traces)
     timing_breakdown["result_normalization"] = time.time() - result_normalization_start
@@ -394,7 +338,6 @@ def main():
     measured_breakdown = sum(timing_breakdown.values())
     timing_breakdown["other_python_overhead"] = max(0.0, total_elapsed - measured_breakdown)
 
-    # Prepare statistics output
     stats_output = []
     stats_output.append("=" * 60)
     stats_output.append("COMPLIANCE CHECKING EXPERIMENT RESULTS")
@@ -452,12 +395,9 @@ def main():
         stats_output.append(f"Variant {i}: {len(trace_group)} traces")
     stats_output.append("=" * 60)
 
-    # Write statistics to file
     with open(stats_output_file, 'w') as f:
         f.write('\n'.join(stats_output))
 
-    
-    # Prepare data for CSV export
     results_data = {
         'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         'log_file': os.path.basename(file_path),
@@ -474,9 +414,8 @@ def main():
         'average_compliance': average_log_compliance,
     }
 
-    # Per-stage timing breakdown (seconds), in the style of the lpad_compl
-    # enhanced CSV: lets phase times be compared across many experiments without
-    # opening each stats file. Missing stages default to 0.0.
+    # Store phase timings in the summary so experiments can be compared without
+    # reading their individual statistics files.
     tb = timing_breakdown
     cb = compliance_timing_breakdown
     results_data.update({
@@ -497,10 +436,8 @@ def main():
         'bottleneck_component': max(tb, key=tb.get) if tb else '',
     })
 
-    # Save to CSV
     save_results_to_csv(output_dirs, experiment_name, results_data)
 
-    # Print summary to console
     print(f"\n--- EXPERIMENT COMPLETED ---")
     print(f"Output directory: {output_dirs['base']}")
     print(f"Statistics: {stats_output_file}")
@@ -509,10 +446,6 @@ def main():
     print(f"Average log compliance: {average_log_compliance:.6f}")
     print(f"Total processing time: {total_elapsed:.4f} seconds")
 
+
 if __name__ == "__main__":
     main()
-
-
-
-# python main.py <log_file> <constraints_file> [OPTIONS]
-# python main.py path/to/your/log.xes output/inputs/constraints/model_0prob_21total.txt

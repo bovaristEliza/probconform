@@ -4,12 +4,14 @@ import re
 
 _prolog = None
 
+
 def _get_prolog():
     global _prolog
     if _prolog is None:
         _prolog = Prolog()
         _prolog.consult('tstamp.pl')
     return _prolog
+
 
 def run_prolog_query(query):
     prolog = _get_prolog()
@@ -36,9 +38,9 @@ def parse_prolog_result(prolog_output):
                 r""".*                # anything before
                      \(\s*            # opening paren of tuple
                      \[               # opening bracket of list
-                     (.*)             # 👉 group(1)=comma-separated event strings
+                     (.*)             # comma-separated event strings
                      \]\s*,\s*        # close list, comma
-                     ([\d.eE+-]+)     # 👉 group(2)=the probability
+                     ([\d.eE+-]+)     # probability
                      \s*\)            # closing paren of tuple
                      """,
                 trace_str,
@@ -51,11 +53,10 @@ def parse_prolog_result(prolog_output):
             events_blob, prob_str = m.group(1), m.group(2)
             prob = float(prob_str)
 
-            # now pull out each (letter,position) inside events_blob
+            # Extract each (event, position) pair.
             pairs = re.findall(r"\(\s*'?([a-zA-Z][a-zA-Z_]*)'?\s*,\s*(\d+)\s*\)", events_blob)
             events = [(ev, int(idx)) for ev, idx in pairs]
 
             result.append((events, prob))
 
-    #print(f"Parsed Prolog result: {result}")
     return result

@@ -15,15 +15,12 @@ def _qualified_tag(tag, namespace_uri):
     return tag
 
 
-# Function to parse the .xes/xml file and return the traces.
 def parse_xes(file_path, activity_key="concept:name", max_traces=None):
-    # List to hold all traces.
+    """Parse an XES log into traces of event, position, and probability tuples."""
     traces = []
     namespace_uri = None
-    # Qualified tags, resolved once the document namespace is known. Each event's
-    # attributes are then read in a single pass over its children, dispatching on
-    # tag + key, instead of issuing ~3 XPath `.find([@key=...])` lookups per event.
-    # On BPI logs (~850k events) the per-event XPath evaluation dominated parsing.
+    # Resolve qualified tags once and parse each event's attributes in one pass;
+    # repeated XPath lookups dominate parsing on large logs.
     trace_tag = event_tag = string_tag = date_tag = None
 
     context = ET.iterparse(file_path, events=("start", "end"))
@@ -41,7 +38,6 @@ def parse_xes(file_path, activity_key="concept:name", max_traces=None):
 
             event_list = []
 
-            # Collect all events.
             for event in element.iterfind(event_tag):
                 event_name = None
                 fallback_name = None
@@ -68,7 +64,6 @@ def parse_xes(file_path, activity_key="concept:name", max_traces=None):
 
                 event_list.append((event_name, timestamp, probability))
 
-            # Sort events by timestamp and assign nominal sequential values.
             sorted_events = sort_events_by_timestamp(event_list)
             traces.append(sorted_events)
             element.clear()
@@ -82,12 +77,11 @@ def parse_xes(file_path, activity_key="concept:name", max_traces=None):
 
     return traces
 
-# Function to create a .xes file from the traces
+
 def create_log_xes(traces, output_xes):
-    # Build the XES as a string directly. negdis only parses the activity sequence and
-    # ignores indentation, so we skip constructing the ElementTree (~30k nodes per call)
-    # entirely; this is ~3x faster than building and serializing the tree. quoteattr
-    # handles XML escaping of activity labels and values.
+    """Write deterministic traces and their probabilities as XES."""
+    # NegDis ignores indentation, so construct the XML directly instead of
+    # building and serializing a large ElementTree. quoteattr handles escaping.
     parts = [
         "<?xml version='1.0' encoding='UTF-8'?>\n",
         '<log xes.version="1.0" xes.features="nested-attributes">',

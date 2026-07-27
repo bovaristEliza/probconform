@@ -129,11 +129,8 @@ def check_trace_compliance(
     temp_constraints_file = f'temp_constraints_{base_name}.txt'
 
     try:
-        # negdis's `sat` depends only on the ordered activity-name sequence, so we
-        # evaluate each unique sequence once instead of re-checking duplicate worlds
-        # (common when activity labels repeat, e.g. BPI logs). This does NOT touch the
-        # probability sum below: that loop still iterates EVERY world with its own
-        # probability; we only shrink negdis's input.
+        # NegDis depends only on the ordered activity-name sequence. Deduplicate
+        # compliance checks while retaining every world's probability below.
         unique_worlds = {}
         dedup_start = time.time()
         for trace, _probability in traces:
@@ -192,7 +189,7 @@ def check_trace_compliance(
             return 0.0
         add_timing(timing_breakdown, "compliance_parse_negdis_output", time.time() - parse_start)
 
-        # Build lookup once: tuple(trace_events) -> sat dict
+        # Map each activity sequence to its constraint verdicts.
         lookup_start = time.time()
         if log_format == "text":
             negdis_lookup = {
@@ -206,8 +203,7 @@ def check_trace_compliance(
             negdis_lookup = {tuple(r["trace"]): r["sat"] for r in negdis_results}
         add_timing(timing_breakdown, "compliance_build_lookup", time.time() - lookup_start)
 
-        # Precompute log(1 - q) per constraint once: these terms are constant across
-        # all worlds, so we avoid recomputing math.log per constraint per world.
+        # Precompute log(1 - q) once per constraint.
         aggregation_start = time.time()
         constraint_log_terms = {
             constraint: math.log(max(1e-20, 1 - prob))

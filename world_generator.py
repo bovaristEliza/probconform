@@ -3,7 +3,7 @@ from collections import defaultdict
 
 
 def generate_worlds(trace):
-    """Generate deterministic trace worlds from independent event probabilities."""
+    """Generate the possible worlds induced by independent event probabilities."""
     worlds = [([], 1.0)]
 
     for event, position, probability in trace:
