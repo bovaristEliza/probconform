@@ -162,7 +162,7 @@ constraints are correctly encoded for NegDis, and that ProbabilisticMonitor
 `legacy/main_enhanced_stats.py` is preserved for reference but is not part of
 the maintained execution path.
 
-##Datasets
+## Datasets
 The logs and DECLARE process models used in this work are available on Zenodo:
 
 **Logs and Process Models for Probabilistic Declarative Process Mining**
