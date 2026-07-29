@@ -6,8 +6,8 @@ ProbConform computes probabilistic compliance between uncertain event logs and
 probabilistic Declare specifications. It generates the possible worlds induced
 by the probabilistic events in each trace, evaluates each distinct activity
 sequence with NegDis, and combines the results using trace-world and constraint
-probabilities. Variant grouping and sequence deduplication avoid repeated
-compliance checks without altering the underlying probability mass.
+probabilities. Traces' variant grouping and reuse of the compliance of identical worlds avoid repeated
+compliance checks without altering the underlying probability.
 
 Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
 
@@ -16,10 +16,9 @@ Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
 - Probabilistic events in XES event logs
 - Probabilistic Declare constraints
 - Variant grouping for repeated traces
-- Deduplication of compliance checks for identical activity sequences
+- Reuse of compliance checks for identical activity sequences
 - Batched or per-variant NegDis compliance verification
 - Python world-generation backend
-- Optional Prolog reference and comparison backends
 - Adapter for ProbabilisticMonitor-style `.decl` specifications
 - Detailed timing and execution statistics
 
@@ -27,10 +26,6 @@ Developed by Michela Vespa at AI@UNIFE, University of Ferrara.
 
 - Python 3.9 or newer
 - Linux, macOS, or Windows
-
-The default Python world generator does not require Prolog. The optional
-`prolog` and `compare` world-generation modes require SWI-Prolog, PITA, and
-PySwip.
 
 NegDis executables for Linux, macOS, and Windows are bundled with the
 repository.
@@ -96,11 +91,6 @@ Useful options include:
 --world_generator python
     Use the optimized Python world generator. This is the default.
 
---world_generator prolog
-    Use the original Prolog/PITA world generator.
-
---world_generator compare
-    Generate worlds using both implementations and verify that they agree.
 ```
 
 Display all options with:
@@ -110,6 +100,17 @@ python main.py --help
 ```
 
 ## ProbabilisticMonitor adapter
+
+[ProbabilisticMonitor](https://bitbucket.org/fmmaggi/probabilisticmonitor/) is the
+reference prototype for **ProbDeclare**, the probabilistic extension of Declare in
+which each constraint is annotated with a probability read as a required frequency
+over the log. Given a log and a set of probabilistic constraints, it enumerates the
+consistent *constraint scenarios* and computes an Earth Mover's Distance (EMD)
+conformance value between the log and the model. It was introduced in:
+
+> A. Alman, F. M. Maggi, M. Montali, R. Peñaloza. *Probabilistic declarative
+> process mining.* Information Systems 109 (2022) 102033.
+> [doi:10.1016/j.is.2022.102033](https://doi.org/10.1016/j.is.2022.102033)
 
 ProbabilisticMonitor-style `.decl` files can be converted automatically:
 
@@ -132,9 +133,11 @@ Run the test suite from the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The suite checks world-generation probabilities, optimized compliance against a
-brute-force reference, NegDis text encoding, and ProbabilisticMonitor
-adaptation.
+The suite checks four things: that world-generation assigns the right
+probabilities to each possible world, that the optimized compliance
+matches a brute-force reference enumerating all specifications, that traces and
+constraints are correctly encoded for NegDis, and that ProbabilisticMonitor
+`.decl` files are correctly adapted.
 
 ## Repository structure
 
@@ -158,9 +161,6 @@ adaptation.
 
 `legacy/main_enhanced_stats.py` is preserved for reference but is not part of
 the maintained execution path.
-
-Generated outputs, experimental results, datasets, virtual environments, and
-paper figures are intentionally excluded from this repository.
 
 ## References
 
