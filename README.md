@@ -162,6 +162,18 @@ constraints are correctly encoded for NegDis, and that ProbabilisticMonitor
 `legacy/main_enhanced_stats.py` is preserved for reference but is not part of
 the maintained execution path.
 
+##Datasets
+The logs and DECLARE process models used in this work are available on Zenodo:
+
+**Logs and Process Models for Probabilistic Declarative Process Mining**
+DOI: [10.5281/zenodo.17457442](https://doi.org/10.5281/zenodo.17457442)
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.17457442.svg)](https://doi.org/10.5281/zenodo.17457442)
+
+Logs are provided in XES format and may include probabilistic events; models encode
+probabilistic DECLARE constraints. Each `Nprob` directory contains logs of 10, 100,
+1000, 10000, and 120000 traces with N events labelled with a probability.
+
 ## References
 
 - Sato, T. (1995). A Statistical Learning Method for Logic Programs
