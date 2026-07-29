@@ -1,7 +1,6 @@
 # ProbConform
 
-Probabilistic compliance verification for uncertain event logs and probabilistic
-Declare specifications.
+A framework for handling both uncertain event logs and uncertain Declare specifications and computing the probability of compliance, based on the Distribution Semantics [Sato, 1995] of Probabilistic Logic Programming.
 
 ProbConform computes probabilistic compliance between uncertain event logs and
 probabilistic Declare specifications. It generates the possible worlds induced
@@ -162,6 +161,13 @@ the maintained execution path.
 
 Generated outputs, experimental results, datasets, virtual environments, and
 paper figures are intentionally excluded from this repository.
+
+## References
+
+- Sato, T. (1995). A Statistical Learning Method for Logic Programs
+  with Distribution Semantics. In *Proceedings of the 12th
+  International Conference on Logic Programming (ICLP)*, pp. 715–729.
+  MIT Press.
 
 ## Third-party software
 
