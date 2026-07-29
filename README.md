@@ -5,7 +5,7 @@ A framework for handling both uncertain event logs and uncertain Declare specifi
 ProbConform computes probabilistic compliance between uncertain event logs and
 probabilistic Declare specifications. It generates the possible worlds induced
 by the probabilistic events in each trace, evaluates each distinct activity
-sequence with NegDis, and combines the results using trace-world and constraint
+sequence with NegDis, and aggregates the results using both traces and constraint
 probabilities. Traces' variant grouping and reuse of the compliance of identical worlds avoid repeated
 compliance checks without altering the underlying probability.
 
