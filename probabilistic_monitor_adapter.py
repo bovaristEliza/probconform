@@ -2,8 +2,11 @@ import re
 from pathlib import Path
 
 
+# Declare Miner and RuM write multi-word templates with spaces or hyphens
+# ("Alternate Response", "Co-Existence"); parse_decl_constraint joins them
+# into the ProbConform spelling ("AlternateResponse", "CoExistence").
 DECLARE_CONSTRAINT_RE = re.compile(
-    r"^\s*(?P<template>[A-Za-z][A-Za-z0-9_]*)\s*"
+    r"^\s*(?P<template>[A-Za-z][A-Za-z0-9_ \-]*?)\s*"
     r"\[(?P<args>[^\]]*)\]\s*"
     r"(?:\|[^;]*)?"
     r"(?:;\s*(?P<prob>[0-9]*\.?[0-9]+))?\s*$"
@@ -55,7 +58,7 @@ def parse_decl_constraint(line, normalize_labels=False):
     if not match:
         return None
 
-    template = match.group("template")
+    template = re.sub(r"[\s\-]+", "", match.group("template"))
     args = _split_decl_args(match.group("args"))
     if normalize_labels:
         args = [normalize_activity_label(arg) for arg in args]

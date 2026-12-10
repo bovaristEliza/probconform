@@ -57,6 +57,22 @@ class ProbabilisticMonitorAdapterTest(unittest.TestCase):
             ),
         )
 
+    def test_parse_decl_constraint_joins_spaced_and_hyphenated_templates(self):
+        # Declare Miner and RuM write multi-word templates with spaces or hyphens;
+        # these used to fail the regex and were silently counted as skipped.
+        self.assertEqual(
+            parse_decl_constraint("Alternate Response[a_submitted, w_completeren_aanvraag] | | |;0.5963"),
+            ("AlternateResponse", ["a_submitted", "w_completeren_aanvraag"], 0.5963),
+        )
+        self.assertEqual(
+            parse_decl_constraint("Co-Existence[a, b] | | |;0.5"),
+            ("CoExistence", ["a", "b"], 0.5),
+        )
+        self.assertEqual(
+            parse_decl_constraint("Not Chain Succession[a, b] | | |"),
+            ("NotChainSuccession", ["a", "b"], 1.0),
+        )
+
     def test_adapt_decl_file_writes_probconform_constraints(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             input_file = Path(temp_dir) / "scenario.decl"

@@ -133,11 +133,12 @@ Run the test suite from the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The suite checks four things: that world-generation assigns the right
+The suite checks five things: that world-generation assigns the right
 probabilities to each possible world, that the optimized compliance
-matches a brute-force reference enumerating all specifications, that traces and
-constraints are correctly encoded for NegDis, and that ProbabilisticMonitor
-`.decl` files are correctly adapted.
+matches a brute-force reference enumerating all specifications, that an empty
+possible world is scored against the model, that traces and constraints are
+correctly encoded for NegDis, and that ProbabilisticMonitor `.decl` files are
+correctly adapted.
 
 ## Repository structure
 

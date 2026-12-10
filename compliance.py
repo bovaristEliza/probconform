@@ -102,6 +102,33 @@ def create_encoded_constraints_file(constraints_dict, activity_encoding, temp_fi
     return original_to_encoded, encoded_to_original
 
 
+def empty_trace_satisfaction(constraints_dict, templates_file):
+    """Return each constraint's verdict on the empty trace.
+
+    NegDis drops empty traces, so an empty possible world (every event of the
+    trace absent) gets no verdict from it. Each template is a regular expression
+    over the activity sequence, so its verdict on the empty trace is whether that
+    expression fully matches the empty string, whatever its arguments: Existence,
+    Init and Choice are violated; Absence, Response and Precedence are satisfied.
+    """
+    patterns = {}
+    with open(templates_file, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line or "):" not in line:
+                continue
+            head, regex = line.split("):", 1)
+            patterns[head.split("(", 1)[0].strip()] = regex.strip()
+
+    satisfaction = {}
+    for constraint in constraints_dict:
+        parsed = parse_constraint_key(constraint)
+        if parsed is None or parsed[0] not in patterns:
+            raise ValueError(f"Cannot evaluate {constraint!r} on the empty trace: unknown template")
+        satisfaction[constraint] = re.fullmatch(patterns[parsed[0]], "") is not None
+    return satisfaction
+
+
 def add_timing(timing_breakdown, label, seconds):
     if timing_breakdown is not None:
         timing_breakdown[label] = timing_breakdown.get(label, 0.0) + seconds
@@ -137,71 +164,85 @@ def check_trace_compliance(
             key = tuple(event for event, _ in trace)
             if key not in unique_worlds:
                 unique_worlds[key] = trace
+        # NegDis drops empty traces, and a single empty trace would force the
+        # slower XES input format, so the empty world is scored separately.
+        has_empty_world = unique_worlds.pop((), None) is not None
         unique_trace_entries = [(trace, 1.0) for trace in unique_worlds.values()]
         add_timing(timing_breakdown, "compliance_deduplicate_worlds", time.time() - dedup_start)
-
-        prepare_start = time.time()
-        encoded_to_original_constraint = None
-        activity_decoding = None
-        if can_use_negdis_text_format(unique_trace_entries, constraints_dict):
-            activity_encoding = build_text_encoding(unique_trace_entries, constraints_dict)
-        else:
-            activity_encoding = None
-
-        if activity_encoding is not None:
-            log_file = f"{base_name}.txt"
-            log_format = "text"
-            activity_decoding = {encoded: original for original, encoded in activity_encoding.items()}
-            encoded_trace_entries = [
-                (encode_trace_for_text(trace, activity_encoding), probability)
-                for trace, probability in unique_trace_entries
-            ]
-            encoded_constraints = create_encoded_constraints_file(
-                constraints_dict,
-                activity_encoding,
-                temp_constraints_file,
+        if os.environ.get("PROBCONFORM_WORLD_STATS") == "1":
+            # Opt-in: number of worlds received and of distinct sequences checked.
+            print(
+                f"[probconform-world-stats] worlds={len(traces)} "
+                f"unique_worlds={len(unique_worlds) + has_empty_world}",
+                flush=True,
             )
-            if encoded_constraints is None:
+
+        negdis_lookup = {}
+        if unique_trace_entries:
+            prepare_start = time.time()
+            encoded_to_original_constraint = None
+            activity_decoding = None
+            if can_use_negdis_text_format(unique_trace_entries, constraints_dict):
+                activity_encoding = build_text_encoding(unique_trace_entries, constraints_dict)
+            else:
+                activity_encoding = None
+
+            if activity_encoding is not None:
+                log_file = f"{base_name}.txt"
+                log_format = "text"
+                activity_decoding = {encoded: original for original, encoded in activity_encoding.items()}
+                encoded_trace_entries = [
+                    (encode_trace_for_text(trace, activity_encoding), probability)
+                    for trace, probability in unique_trace_entries
+                ]
+                encoded_constraints = create_encoded_constraints_file(
+                    constraints_dict,
+                    activity_encoding,
+                    temp_constraints_file,
+                )
+                if encoded_constraints is None:
+                    create_temp_constraints_file(constraints_file, temp_constraints_file)
+                    log_file = modified_log_file
+                    log_format = "xes"
+                    create_log_xes(unique_trace_entries, log_file)
+                else:
+                    _original_to_encoded_constraint, encoded_to_original_constraint = encoded_constraints
+                    create_log_text(encoded_trace_entries, log_file)
+            else:
                 create_temp_constraints_file(constraints_file, temp_constraints_file)
                 log_file = modified_log_file
                 log_format = "xes"
                 create_log_xes(unique_trace_entries, log_file)
-            else:
-                _original_to_encoded_constraint, encoded_to_original_constraint = encoded_constraints
-                create_log_text(encoded_trace_entries, log_file)
-        else:
-            create_temp_constraints_file(constraints_file, temp_constraints_file)
-            log_file = modified_log_file
-            log_format = "xes"
-            create_log_xes(unique_trace_entries, log_file)
-        add_timing(timing_breakdown, "compliance_prepare_negdis_input", time.time() - prepare_start)
+            add_timing(timing_breakdown, "compliance_prepare_negdis_input", time.time() - prepare_start)
 
-        negdis = tools.Negdis()
-        negdis_start = time.time()
-        result = negdis.check(log_file, temp_constraints_file, templates, fmt=log_format)
-        add_timing(timing_breakdown, "compliance_negdis_run", time.time() - negdis_start)
+            negdis = tools.Negdis()
+            negdis_start = time.time()
+            result = negdis.check(log_file, temp_constraints_file, templates, fmt=log_format)
+            add_timing(timing_breakdown, "compliance_negdis_run", time.time() - negdis_start)
 
-        parse_start = time.time()
-        try:
-            negdis_results = json.loads(result.stdout)
-        except json.JSONDecodeError as e:
-            print("Error decoding JSON:", e)
-            return 0.0
-        add_timing(timing_breakdown, "compliance_parse_negdis_output", time.time() - parse_start)
+            parse_start = time.time()
+            try:
+                negdis_results = json.loads(result.stdout)
+            except json.JSONDecodeError as e:
+                print("Error decoding JSON:", e)
+                return 0.0
+            add_timing(timing_breakdown, "compliance_parse_negdis_output", time.time() - parse_start)
 
-        # Map each activity sequence to its constraint verdicts.
-        lookup_start = time.time()
-        if log_format == "text":
-            negdis_lookup = {
-                tuple(activity_decoding[event] for event in r["trace"]): {
-                    encoded_to_original_constraint[constraint]: sat
-                    for constraint, sat in r["sat"].items()
+            # Map each activity sequence to its constraint verdicts.
+            lookup_start = time.time()
+            if log_format == "text":
+                negdis_lookup = {
+                    tuple(activity_decoding[event] for event in r["trace"]): {
+                        encoded_to_original_constraint[constraint]: sat
+                        for constraint, sat in r["sat"].items()
+                    }
+                    for r in negdis_results
                 }
-                for r in negdis_results
-            }
-        else:
-            negdis_lookup = {tuple(r["trace"]): r["sat"] for r in negdis_results}
-        add_timing(timing_breakdown, "compliance_build_lookup", time.time() - lookup_start)
+            else:
+                negdis_lookup = {tuple(r["trace"]): r["sat"] for r in negdis_results}
+            add_timing(timing_breakdown, "compliance_build_lookup", time.time() - lookup_start)
+        if has_empty_world:
+            negdis_lookup[()] = empty_trace_satisfaction(constraints_dict, templates)
 
         # Precompute log(1 - q) once per constraint.
         aggregation_start = time.time()
@@ -214,12 +255,9 @@ def check_trace_compliance(
         for trace, orig_prob in traces:
             safe_orig_prob = max(1e-20, orig_prob)
 
-            if not trace:
-                log_final_prob = math.log(safe_orig_prob)
-            else:
-                _, final_prob = check_compliance(trace, constraint_log_terms, negdis_lookup)
-                safe_final_prob = max(1e-20, final_prob)
-                log_final_prob = math.log(safe_final_prob) + math.log(safe_orig_prob)
+            _, final_prob = check_compliance(trace, constraint_log_terms, negdis_lookup)
+            safe_final_prob = max(1e-20, final_prob)
+            log_final_prob = math.log(safe_final_prob) + math.log(safe_orig_prob)
 
             total_log_probability_sum = log_add(total_log_probability_sum, log_final_prob)
 
