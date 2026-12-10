@@ -1,0 +1,7 @@
+activity O_Create Offer
+activity O_Created
+activity A_Accepted
+Existence[O_Create Offer] | |;1.0
+Existence[O_Created] | |;1.0
+Precedence[A_Accepted, O_Create Offer] | | |;1.0
+Precedence[O_Create Offer, O_Created] | | |;1.0

@@ -1,0 +1,16 @@
+{
+  "chosen_minsup": 80,
+  "rule": ">= 9 violated constraints",
+  "tried": [
+    {
+      "minsup": 90,
+      "constraints": 11,
+      "violated": 7
+    },
+    {
+      "minsup": 80,
+      "constraints": 22,
+      "violated": 15
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+activity O_Create Offer
+activity O_Created
+Existence[O_Create Offer] | |;1.0
+Existence[O_Created] | |;1.0

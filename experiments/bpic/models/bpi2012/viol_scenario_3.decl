@@ -1,0 +1,6 @@
+activity W_Nabellen incomplete dossiers
+activity W_Valideren aanvraag
+activity O_CREATED
+Absence[W_Nabellen incomplete dossiers] | |;0.8785
+Absence2[W_Valideren aanvraag] | |;0.8478
+Absence2[O_CREATED] | |;0.9019

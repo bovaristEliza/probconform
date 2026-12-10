@@ -1,0 +1,7 @@
+activity Record Goods Receipt
+activity Record Invoice Receipt
+activity Create Purchase Order Item
+activity Vendor creates invoice
+Absence2[Record Goods Receipt] | |;0.948
+Response[Record Goods Receipt, Record Invoice Receipt] | | |;0.801
+Response[Create Purchase Order Item, Vendor creates invoice] | | |;0.8574

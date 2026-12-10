@@ -1,0 +1,11 @@
+activity Record Goods Receipt
+activity Create Purchase Order Item
+activity Record Invoice Receipt
+Existence[Record Goods Receipt] | |;0.9514
+Precedence[Create Purchase Order Item, Record Goods Receipt] | | |;0.9512
+Absence2[Create Purchase Order Item] | |;1.0
+Existence[Create Purchase Order Item] | |;1.0
+Response[Record Goods Receipt, Record Invoice Receipt] | | |;0.801
+Response[Create Purchase Order Item, Record Goods Receipt] | | |;0.9514
+Absence2[Record Goods Receipt] | |;0.948
+Existence[Record Invoice Receipt] | |;0.8844

@@ -156,6 +156,7 @@ correctly adapted.
 ├── negdis/                          Bundled NegDis integration
 ├── examples/                        Small reproducible examples
 ├── experiments/                     Experiment runner scripts
+│   └── bpic/                        BPI Challenge experiments and models
 ├── tests/                           Unit and integration tests
 └── legacy/                          Preserved historical entry points
 ```
@@ -174,6 +175,11 @@ DOI: [10.5281/zenodo.17457442](https://doi.org/10.5281/zenodo.17457442)
 Logs are provided in XES format and may include probabilistic events; models encode
 probabilistic DECLARE constraints. Each `Nprob` directory contains logs of 10, 100,
 1000, 10000, and 120000 traces with N events labelled with a probability.
+
+The BPI Challenge logs of the real-log experiments are public on
+4TU.ResearchData; the Declare models discovered from them are in
+`experiments/bpic/models/`. See [experiments/bpic/README.md](experiments/bpic/README.md)
+for the sources and how to run the experiments.
 
 ## References
 

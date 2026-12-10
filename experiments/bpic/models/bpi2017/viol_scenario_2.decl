@@ -1,0 +1,4 @@
+activity A_Incomplete
+activity O_Cancelled
+Absence2[A_Incomplete] | |;0.8465
+Absence2[O_Cancelled] | |;0.8617

@@ -1,0 +1,14 @@
+activity O_Create Offer
+activity O_Created
+activity A_Accepted
+activity O_Sent (mail and online)
+activity A_Complete
+Existence[O_Create Offer] | |;1.0
+Existence[O_Created] | |;1.0
+Precedence[A_Accepted, O_Create Offer] | | |;1.0
+Precedence[O_Create Offer, O_Created] | | |;1.0
+Response[O_Create Offer, O_Created] | | |;1.0
+Response[O_Created, O_Sent (mail and online)] | | |;0.9468
+Existence[O_Sent (mail and online)] | |;0.9855
+Precedence[O_Created, O_Sent (mail and online)] | | |;0.9855
+Response[O_Sent (mail and online), A_Complete] | | |;0.8147

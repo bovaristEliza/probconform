@@ -1,0 +1,4 @@
+activity Record Goods Receipt
+activity Record Invoice Receipt
+Absence2[Record Goods Receipt] | |;0.948
+Response[Record Goods Receipt, Record Invoice Receipt] | | |;0.801

@@ -1,0 +1,8 @@
+activity A_PARTLYSUBMITTED
+activity A_SUBMITTED
+Absence2[A_PARTLYSUBMITTED] | |;1.0
+Absence2[A_SUBMITTED] | |;1.0
+Existence[A_PARTLYSUBMITTED] | |;1.0
+Existence[A_SUBMITTED] | |;1.0
+Precedence[A_SUBMITTED, A_PARTLYSUBMITTED] | | |;1.0
+Response[A_SUBMITTED, A_PARTLYSUBMITTED] | | |;1.0

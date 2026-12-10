@@ -1,0 +1,19 @@
+activity A_Incomplete
+activity O_Cancelled
+activity W_Validate application
+activity O_Sent (mail and online)
+activity A_Complete
+activity O_Refused
+activity A_Denied
+activity W_Handle leads
+activity O_Returned
+activity O_Created
+Absence2[A_Incomplete] | |;0.8465
+Absence2[O_Cancelled] | |;0.8617
+Absence2[W_Validate application] | |;0.8435
+Response[O_Sent (mail and online), A_Complete] | | |;0.8147
+Absence[O_Refused] | |;0.8849
+Absence[A_Denied] | |;0.8839
+Absence[W_Handle leads] | |;0.8868
+Absence2[O_Returned] | |;0.9499
+Response[O_Created, O_Sent (mail and online)] | | |;0.9468
